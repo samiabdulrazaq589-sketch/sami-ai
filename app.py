@@ -50,7 +50,7 @@ if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
                     temperature=0.5,
-                    tools=[{"google_search": {}}],
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
                 ),
             )
             st.markdown(response.text)
