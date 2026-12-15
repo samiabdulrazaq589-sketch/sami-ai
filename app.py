@@ -81,15 +81,30 @@ if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
                 [f"{m['role']}: {m['content']}" for m in st.session_state.messages]
             )
 
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=history,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=0.5,
-                ),
-            )
-            st.markdown(response.text)
-            st.session_state.messages.append(
-                {"role": "assistant", "content": response.text}
-            )
+            models_to_try = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+            reply_text = None
+
+            for m_name in models_to_try:
+                try:
+                    response = client.models.generate_content(
+                        model=m_name,
+                        contents=history,
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_prompt,
+                            temperature=0.5,
+                        ),
+                    )
+                    reply_text = response.text
+                    break
+                except Exception:
+                    continue
+
+            if reply_text:
+                st.markdown(reply_text)
+                st.session_state.messages.append(
+                    {"role": "assistant", "content": reply_text}
+                )
+            else:
+                st.warning(
+                    "السيرفر مضغوط حالياً أو واجه مشكلة مؤقتة، جرّب ترسل رسالتك بعد شوي."
+                )
