@@ -41,7 +41,7 @@ if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
             )
 
             response = client.models.generate_content(
-                model="gemini-4-hydrogen",
+                model="gemini-3.5-flash-lite",
                 contents=history,
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
