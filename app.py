@@ -7,7 +7,7 @@ st.set_page_config(page_title="سامي AI", page_icon="😎")
 st.title("😎 شات سامي")
 st.caption("ذكاء اصطناعي من تطوير سامي.. اسأل وأبشر بالسعد!")
 
-api_key = os.environ.get("GEMINI_API_KEY")
+api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key)
 
 system_prompt = """
