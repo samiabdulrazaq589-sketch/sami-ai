@@ -3,9 +3,32 @@ from google import genai
 from google.genai import types
 import streamlit as st
 
-st.set_page_config(page_title="سامي AI", page_icon="😎")
-st.title("😎 شات سامي")
-st.caption("ذكاء اصطناعي من تطوير سامي.. اسأل وأبشر بالسعد!")
+st.set_page_config(
+    page_title="سامي AI",
+    page_icon="😎",
+    layout="centered",
+)
+
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+            max-width: 760px;
+        }
+        .subtitle-text {
+            color: #6b7280;
+            font-size: 0.95rem;
+            margin-top: -0.5rem;
+            margin-bottom: 1.2rem;
+        }
+        #MainMenu {visibility: hidden;}
+        footer {visibility: hidden;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key)
@@ -21,13 +44,27 @@ system_prompt = """
 3. اجعل المزح والقفشات خفيفة ولا تطغى على دقة المعلومة أو وضوحها.
 """
 
+INITIAL_MESSAGE = {
+    "role": "assistant",
+    "content": "هلا والله ومسهلا! أنا سامي، وش عندك من علوم أو أسئلة اليوم؟ 😎",
+}
+
 if "messages" not in st.session_state:
-    st.session_state.messages = [
-        {
-            "role": "assistant",
-            "content": "هلا والله ومسهلا! أنا سامي، وش عندك من علوم أو أسئلة اليوم؟ 😎",
-        }
-    ]
+    st.session_state.messages = [INITIAL_MESSAGE]
+
+with st.sidebar:
+    st.markdown("### 😎 عن شات سامي")
+    st.write("مساعد ذكي بتطوير سامي، يجمع بين السوالف الخفيفة والمعلومة الواضحة.")
+    st.divider()
+    if st.button("🧹 مسح المحادثة", use_container_width=True):
+        st.session_state.messages = [INITIAL_MESSAGE]
+        st.rerun()
+
+st.title("😎 شات سامي")
+st.markdown(
+    '<p class="subtitle-text">اسأل، سولف، وخذ العلم — من تطوير سامي.</p>',
+    unsafe_allow_html=True,
+)
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
@@ -39,7 +76,7 @@ if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("سامي قاعد يفكر..."):
+        with st.spinner("سامي يجهز لك الرد..."):
             history = "\n".join(
                 [f"{m['role']}: {m['content']}" for m in st.session_state.messages]
             )
