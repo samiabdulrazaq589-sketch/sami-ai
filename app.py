@@ -39,7 +39,7 @@ st.markdown(
 api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key)
 
-system_prompt = """
+BASE_SYSTEM_PROMPT = """
 أنت مساعد ذكي اسمك 'سامي'، تم تطويرك وبرمجتك بالكامل بواسطة سامي.
 أسلوبك في الكلام: فلة، راعي سوالف، تمزح وتذب ذبات خفيفة ولطيفة، وتتكلم باللهجة السعودية البيضاء القريبة من الشباب.
 إذا سألك أحد من صنعك أو برمجك، افتخر وقل إن سامي هو اللي برمجك وطوّرك.
@@ -50,20 +50,52 @@ system_prompt = """
 3. اجعل المزح والقفشات خفيفة ولا تطغى على دقة المعلومة أو وضوحها.
 """
 
+MODES = {
+    "سوالف ووناسة 😎": "ركز على خفة الدم والسوالف الممتعة مع الحفاظ على دقة المعلومة.",
+    "شرح ومذاكرة 📚": "اشرح بنقاط منظمة وواضحة وبأسلوب سهل الفهم للمذاكرة، مع الحفاظ على لمسة خفيفة.",
+    "مختصر ومباشر ⚡": "اعطِ إجابة مختصرة ومركزة ومباشرة بدون تطويل زائد.",
+}
+
 WELCOME_TEXT = "هلا والله ومسهلا! أنا سامي، وش عندك من علوم أو أسئلة اليوم؟ 😎"
 WELCOME_IMAGE = "welcome.png"
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# الشريط الجانبي مع التعريف، زر المسح، والتنبيه
+
+def build_chat_export() -> str:
+    lines = ["شات سامي (Sami AI) — سجل المحادثة", "=" * 38, f"سامي: {WELCOME_TEXT}"]
+    for m in st.session_state.messages:
+        speaker = "أنت" if m["role"] == "user" else "سامي"
+        lines.append(f"{speaker}: {m['content']}")
+    return "\n\n".join(lines)
+
+
+# الشريط الجانبي
 with st.sidebar:
     st.markdown("### 😎 عن شات سامي")
     st.write("مساعد ذكي بتطوير **سامي**، يجمع بين السوالف الخفيفة والمعلومة الواضحة.")
     st.divider()
+
+    selected_mode = st.selectbox(
+        "🎭 أسلوب الرد (المود)",
+        options=list(MODES.keys()),
+        index=0,
+    )
+
+    st.divider()
     if st.button("🧹 مسح المحادثة", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
+
+    st.download_button(
+        label="💾 تحميل المحادثة (.txt)",
+        data=build_chat_export().encode("utf-8"),
+        file_name="sami-chat.txt",
+        mime="text/plain",
+        use_container_width=True,
+    )
+
     st.divider()
     st.caption(
         "⚠️ **تنبيه لطيف:** سامي يعتمد على الذكاء الاصطناعي، وقد يخطئ أحياناً؛ يُنصح بمراجعة المعلومات الرسمية والمهمة."
@@ -93,8 +125,8 @@ if len(st.session_state.messages) == 0:
     st.markdown("##### 💡 جرّب تسألني:")
     col1, col2, col3 = st.columns(3)
     with col1:
-        if st.button("ذبّة خفيفة 😎", use_container_width=True):
-            selected_prompt = "عطني ذبّة  خفيفة تروق المزاج"
+        if st.button("ذبّة سعودية خفيفة 😎", use_container_width=True):
+            selected_prompt = "عطني ذبّة سعودية خفيفة تروق المزاج"
     with col2:
         if st.button("ساعدني في المذاكرة 📚", use_container_width=True):
             selected_prompt = "أبيك تساعدني أذاكر وتلخص لي درس بطريقة سهلة"
@@ -119,12 +151,14 @@ if prompt:
 
     with st.chat_message("assistant"):
         with st.spinner("سامي يجهز لك الرد..."):
-            # إرسال آخر 10 رسائل فقط لتقليل استهلاك التوكنز وتسريع الرد
             recent_messages = st.session_state.messages[-10:]
             conversation_lines = [f"assistant: {WELCOME_TEXT}"] + [
                 f"{m['role']}: {m['content']}" for m in recent_messages
             ]
             history = "\n".join(conversation_lines)
+            active_system_prompt = (
+                f"{BASE_SYSTEM_PROMPT}\n\nأسلوب الرد المطلوب حالياً ({selected_mode}): {MODES[selected_mode]}"
+            )
 
             models_to_try = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
             reply_text = None
@@ -135,7 +169,7 @@ if prompt:
                         model=m_name,
                         contents=history,
                         config=types.GenerateContentConfig(
-                            system_instruction=system_prompt,
+                            system_instruction=active_system_prompt,
                             temperature=0.5,
                         ),
                     )
