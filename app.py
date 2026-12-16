@@ -93,8 +93,8 @@ if len(st.session_state.messages) == 0:
     st.markdown("##### 💡 جرّب تسألني:")
     col1, col2, col3 = st.columns(3)
     with col1:
-        if st.button("ذبّة سعودية خفيفة 😎", use_container_width=True):
-            selected_prompt = "عطني ذبّة سعودية خفيفة تروق المزاج"
+        if st.button("ذبّة خفيفة 😎", use_container_width=True):
+            selected_prompt = "عطني ذبّة  خفيفة تروق المزاج"
     with col2:
         if st.button("ساعدني في المذاكرة 📚", use_container_width=True):
             selected_prompt = "أبيك تساعدني أذاكر وتلخص لي درس بطريقة سهلة"
