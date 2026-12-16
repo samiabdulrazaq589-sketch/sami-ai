@@ -44,20 +44,18 @@ system_prompt = """
 3. اجعل المزح والقفشات خفيفة ولا تطغى على دقة المعلومة أو وضوحها.
 """
 
-INITIAL_MESSAGE = {
-    "role": "assistant",
-    "content": "هلا والله ومسهلا! أنا سامي، وش عندك من علوم أو أسئلة اليوم؟ 😎",
-}
+WELCOME_TEXT = "هلا والله ومسهلا! أنا سامي، وش عندك من علوم أو أسئلة اليوم؟ 😎"
+WELCOME_IMAGE = "welcome.png"
 
 if "messages" not in st.session_state:
-    st.session_state.messages = [INITIAL_MESSAGE]
+    st.session_state.messages = []
 
 with st.sidebar:
     st.markdown("### 😎 عن شات سامي")
     st.write("مساعد ذكي بتطوير سامي، يجمع بين السوالف الخفيفة والمعلومة الواضحة.")
     st.divider()
     if st.button("🧹 مسح المحادثة", use_container_width=True):
-        st.session_state.messages = [INITIAL_MESSAGE]
+        st.session_state.messages = []
         st.rerun()
 
 st.title("😎 شات سامي")
@@ -65,6 +63,11 @@ st.markdown(
     '<p class="subtitle-text">اسأل، سولف، وخذ العلم — من تطوير سامي.</p>',
     unsafe_allow_html=True,
 )
+
+with st.chat_message("assistant"):
+    st.markdown(WELCOME_TEXT)
+    if os.path.exists(WELCOME_IMAGE):
+        st.image(WELCOME_IMAGE, caption="حياك الله في شات سامي", use_container_width=True)
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
@@ -77,9 +80,10 @@ if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
 
     with st.chat_message("assistant"):
         with st.spinner("سامي يجهز لك الرد..."):
-            history = "\n".join(
-                [f"{m['role']}: {m['content']}" for m in st.session_state.messages]
-            )
+            conversation_lines = [f"assistant: {WELCOME_TEXT}"] + [
+                f"{m['role']}: {m['content']}" for m in st.session_state.messages
+            ]
+            history = "\n".join(conversation_lines)
 
             models_to_try = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
             reply_text = None
