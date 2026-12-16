@@ -14,7 +14,7 @@ st.markdown(
     <style>
         .block-container {
             padding-top: 2rem;
-            padding-bottom: 2rem;
+            padding-bottom: 1rem;
             max-width: 760px;
         }
         .subtitle-text {
@@ -22,6 +22,12 @@ st.markdown(
             font-size: 0.95rem;
             margin-top: -0.5rem;
             margin-bottom: 1.2rem;
+        }
+        .custom-footer {
+            text-align: center;
+            color: #888888;
+            font-size: 0.78rem;
+            margin-top: 0.5rem;
         }
         #MainMenu {visibility: hidden;}
         footer {visibility: hidden;}
@@ -50,13 +56,19 @@ WELCOME_IMAGE = "welcome.png"
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+# الشريط الجانبي مع التعريف، زر المسح، والتنبيه
 with st.sidebar:
     st.markdown("### 😎 عن شات سامي")
-    st.write("مساعد ذكي بتطوير سامي، يجمع بين السوالف الخفيفة والمعلومة الواضحة.")
+    st.write("مساعد ذكي بتطوير **سامي**، يجمع بين السوالف الخفيفة والمعلومة الواضحة.")
     st.divider()
     if st.button("🧹 مسح المحادثة", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
+    st.divider()
+    st.caption(
+        "⚠️ **تنبيه لطيف:** سامي يعتمد على الذكاء الاصطناعي، وقد يخطئ أحياناً؛ يُنصح بمراجعة المعلومات الرسمية والمهمة."
+    )
+    st.caption("تم التطوير بواسطة **سامي** 💻")
 
 st.title("😎 شات سامي")
 st.markdown(
@@ -64,24 +76,53 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# الرسالة الترحيبية والصورة
 with st.chat_message("assistant"):
     st.markdown(WELCOME_TEXT)
     if os.path.exists(WELCOME_IMAGE):
         st.image(WELCOME_IMAGE, caption="حياك الله في شات سامي", use_container_width=True)
 
+# عرض سجل المحادثة
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
+# أزرار اقتراحات سريعة (تظهر فقط في بداية المحادثة)
+selected_prompt = None
+if len(st.session_state.messages) == 0:
+    st.markdown("##### 💡 جرّب تسألني:")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        if st.button("ذبّة سعودية خفيفة 😎", use_container_width=True):
+            selected_prompt = "عطني ذبّة سعودية خفيفة تروق المزاج"
+    with col2:
+        if st.button("ساعدني في المذاكرة 📚", use_container_width=True):
+            selected_prompt = "أبيك تساعدني أذاكر وتلخص لي درس بطريقة سهلة"
+    with col3:
+        if st.button("فكرة رهيبة 💡", use_container_width=True):
+            selected_prompt = "عطني فكرة رهيبة أستفيد منها في وقت فراغي"
+
+# استقبال الرسالة سواء من مربع الكتابة أو من الأزرار السريعة
+user_input = st.chat_input("اكتب رسالتك لسامي هنا...")
+prompt = selected_prompt or user_input
+
+# فوتر أنيق أسفل الشاشة
+st.markdown(
+    '<div class="custom-footer">تطوير سامي • الردود بالذكاء الاصطناعي وقد تحتمل الخطأ</div>',
+    unsafe_allow_html=True,
+)
+
+if prompt:
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
         with st.spinner("سامي يجهز لك الرد..."):
+            # إرسال آخر 10 رسائل فقط لتقليل استهلاك التوكنز وتسريع الرد
+            recent_messages = st.session_state.messages[-10:]
             conversation_lines = [f"assistant: {WELCOME_TEXT}"] + [
-                f"{m['role']}: {m['content']}" for m in st.session_state.messages
+                f"{m['role']}: {m['content']}" for m in recent_messages
             ]
             history = "\n".join(conversation_lines)
 
@@ -108,6 +149,8 @@ if prompt := st.chat_input("اكتب رسالتك لسامي هنا..."):
                 st.session_state.messages.append(
                     {"role": "assistant", "content": reply_text}
                 )
+                if selected_prompt:
+                    st.rerun()
             else:
                 st.warning(
                     "السيرفر مضغوط حالياً أو واجه مشكلة مؤقتة، جرّب ترسل رسالتك بعد شوي."
